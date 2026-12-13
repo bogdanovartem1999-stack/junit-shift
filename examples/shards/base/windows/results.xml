@@ -1,0 +1,3 @@
+<testsuite name="checkout">
+  <testcase classname="Cart" name="total"/>
+</testsuite>
