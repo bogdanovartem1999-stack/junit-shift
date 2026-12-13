@@ -1,0 +1,63 @@
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+
+from junit_shift import compare, load_run
+
+ROOT = Path(__file__).parent
+
+
+class ShiftTests(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.folder = Path(directory.name)
+
+    def run_cli(self, *args):
+        return subprocess.run(
+            [sys.executable, ROOT / "junit_shift.py", *args],
+            cwd=ROOT, capture_output=True, text=True,
+        )
+
+    def test_example(self):
+        result = self.run_cli("before.xml", "after.xml", "--json", "--fail-on-new")
+        self.assertEqual(result.returncode, 1)
+        groups = json.loads(result.stdout)
+        expected = {"new": "discount", "persistent": "refund", "fixed": "receipt",
+                    "missing": "delivery", "skipped": "tax"}
+        for label, name in expected.items():
+            self.assertEqual(groups[label], [["checkout", "", name]])
+        self.assertEqual(groups["mixed"], [])
+
+    def test_same_run(self):
+        result = self.run_cli("before.xml", "before.xml", "--fail-on-new")
+        self.assertEqual(result.returncode, 0)
+        self.assertIn("persistent: 4", result.stdout)
+
+    def test_mixed_shards(self):
+        shard = self.folder / "nested"
+        shard.mkdir()
+        for file, mark in [(self.folder / "a.xml", ""), (shard / "b.xml", "<error/>")]:
+            file.write_text(
+                f'<testsuite xmlns="urn:junit"><testsuite name="s">'
+                f'<testcase classname="C" name="x">{mark}</testcase>'
+                '</testsuite></testsuite>', encoding="utf-8",
+            )
+        groups = compare({}, load_run(self.folder))
+        self.assertEqual(groups["mixed"], [("s", "C", "x")])
+        self.assertEqual(groups["new"], groups["mixed"])
+
+    def test_bad_inputs(self):
+        for xml in ["<broken", "<root/>", "<testsuite/>",
+                    "<testsuite><testcase/></testsuite>"]:
+            file = self.folder / "bad.xml"
+            file.write_text(xml)
+            with self.subTest(xml=xml):
+                self.assertEqual(self.run_cli(file, "after.xml").returncode, 2)
+
+
+if __name__ == "__main__":
+    unittest.main()

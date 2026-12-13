@@ -1,0 +1,91 @@
+"""Compare JUnit XML runs without treating disappeared tests as fixes."""
+import argparse
+import json
+from pathlib import Path
+import xml.etree.ElementTree as ET
+
+
+def tag(node):
+    return node.tag.split("}")[-1]
+
+
+def load_run(path):
+    files = sorted(path.rglob("*.xml")) if path.is_dir() else [path]
+    if not files:
+        raise ValueError(f"{path}: no XML reports")
+    results = {}
+    for file in files:
+        try:
+            root = ET.parse(file).getroot()
+        except (ET.ParseError, LookupError, ValueError) as exc:
+            raise ValueError(f"{file}: {exc}") from exc
+        if tag(root) not in {"testsuites", "testsuite"}:
+            raise ValueError(f"{file}: expected testsuites or testsuite")
+        for suite in root.iter():
+            if tag(suite) != "testsuite":
+                continue
+            for case in suite:
+                if tag(case) != "testcase":
+                    continue
+                name = case.get("name")
+                if not name:
+                    raise ValueError(f"{file}: testcase without a name")
+                key = (suite.get("name", ""), case.get("classname", ""), name)
+                markers = {tag(child) for child in case}
+                if markers & {"failure", "error"}:
+                    status = "failed"
+                elif "skipped" in markers:
+                    status = "skipped"
+                else:
+                    status = "passed"
+                results.setdefault(key, set()).add(status)
+    if not results:
+        raise ValueError(f"{path}: no test cases")
+    return results
+
+
+def compare(before, after):
+    groups = {label: [] for label in
+              ("new", "persistent", "fixed", "skipped", "missing", "mixed")}
+    for key in sorted(before.keys() | after.keys()):
+        old = before.get(key, set())
+        new = after.get(key, set())
+        if "failed" in new and "passed" in new:
+            groups["mixed"].append(key)
+        if "failed" in new:
+            label = "persistent" if "failed" in old else "new"
+        elif "failed" not in old:
+            continue
+        elif "passed" in new:
+            label = "fixed"
+        elif "skipped" in new:
+            label = "skipped"
+        else:
+            label = "missing"
+        groups[label].append(key)
+    return groups
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("before", type=Path, help="baseline XML file or directory")
+    parser.add_argument("after", type=Path, help="current XML file or directory")
+    parser.add_argument("--json", action="store_true", help="emit machine-readable groups")
+    parser.add_argument("--fail-on-new", action="store_true", help="exit 1 on new failures")
+    args = parser.parse_args()
+    try:
+        groups = compare(load_run(args.before), load_run(args.after))
+    except (ValueError, OSError) as exc:
+        parser.error(str(exc))
+    if args.json:
+        print(json.dumps(groups, indent=2))
+    else:
+        for label, cases in groups.items():
+            print(f"{label}: {len(cases)}")
+            for case in cases:
+                print("  " + json.dumps(case))
+    return 1 if args.fail_on_new and groups["new"] else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

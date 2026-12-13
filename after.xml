@@ -1,0 +1,8 @@
+<testsuites>
+  <testsuite name="checkout">
+    <testcase name="discount"><failure/></testcase>
+    <testcase name="receipt"/>
+    <testcase name="refund"><error/></testcase>
+    <testcase name="tax"><skipped/></testcase>
+  </testsuite>
+</testsuites>
