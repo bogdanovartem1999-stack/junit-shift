@@ -1,0 +1,3 @@
+<testsuite name="checkout">
+  <testcase classname="Card" name="pay"/>
+</testsuite>

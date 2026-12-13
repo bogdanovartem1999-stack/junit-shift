@@ -22,6 +22,19 @@ class ShiftTests(unittest.TestCase):
             cwd=ROOT, capture_output=True, text=True,
         )
 
+    def test_lost_id_quickstart(self):
+        base = "examples/lost-id/base.xml"
+        head = "examples/lost-id/head.xml"
+        self.assertEqual(self.run_cli(base, head, "--fail-on-new").returncode, 0)
+        diff = self.run_cli(base, head, "--require-complete")
+        self.assertEqual(diff.returncode, 1)
+        self.assertIn("new: 0", diff.stdout)
+        self.assertIn("missing: 0", diff.stdout)
+        self.assertIn('absent: 1\n  ["checkout", "Card", "refund"]', diff.stdout)
+        restored = self.run_cli(base, base, "--require-complete")
+        self.assertEqual(restored.returncode, 0)
+        self.assertIn("absent: 0", restored.stdout)
+
     def test_example(self):
         result = self.run_cli("before.xml", "after.xml", "--json", "--fail-on-new")
         self.assertEqual(result.returncode, 1)

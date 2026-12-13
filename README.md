@@ -6,10 +6,43 @@ run gets its own category, so a dropped shard cannot look like a fix.
 
 Python 3.10+ · Standard library only · MIT
 
-## Try the sample
+## Quickstart: a green build lost a test
 
-Download the [source ZIP](https://github.com/bogdanovartem1999-stack/junit-shift/archive/refs/heads/main.zip),
-extract it and run these commands from its root.
+Clone the repository or choose **Code → Download ZIP** and extract it.
+Open a terminal in the folder containing `junit_shift.py`. If `python`
+is unavailable, try `py` on Windows or `python3` on Linux and macOS.
+
+**The first command should exit with code 1.** The example deliberately
+drops a test. No pytest or CI account is required.
+
+```sh
+python junit_shift.py examples/lost-id/base.xml examples/lost-id/head.xml --require-complete
+```
+
+Both reports contain only passing results. But yesterday's run had
+`pay` and `refund`; today's has only `pay`.
+The key lines are:
+
+```text
+new: 0
+missing: 0
+absent: 1
+  ["checkout", "Card", "refund"]
+```
+
+`missing` tracks only previously **failing** tests. `absent` also catches
+a previously **passing** test that disappeared. To simulate recovery,
+compare the complete report with itself (exit 0, `absent: 0`):
+
+```sh
+python junit_shift.py examples/lost-id/base.xml examples/lost-id/base.xml --require-complete
+```
+
+In CI, restore the missing test and rerun the suite rather than copying
+the baseline into the current results. Check for intentional renames or
+removals before updating the baseline.
+
+## Compare failures and fixes
 
 ```sh
 python junit_shift.py before.xml after.xml
