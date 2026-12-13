@@ -37,6 +37,21 @@ class ShiftTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0)
         self.assertIn("persistent: 4", result.stdout)
 
+    def test_missing_passing_test(self):
+        baseline = self.folder / "base.xml"
+        baseline.write_text('<testsuite name="checkout"><testcase name="lost"/>'
+                            '<testcase name="tax"/></testsuite>')
+        normal = self.run_cli(baseline, "after.xml", "--json")
+        self.assertEqual(normal.returncode, 0)
+        self.assertNotIn("absent", json.loads(normal.stdout))
+        strict = self.run_cli(baseline, "after.xml", "--json", "--require-complete")
+        self.assertEqual(strict.returncode, 1)
+        self.assertEqual(json.loads(strict.stdout)["absent"], [["checkout", "", "lost"]])
+
+    def test_complete_with_persistent_failures(self):
+        result = self.run_cli("before.xml", "before.xml", "--require-complete", "--fail-on-new")
+        self.assertEqual(result.returncode, 0)
+
     def test_mixed_shards(self):
         shard = self.folder / "nested"
         shard.mkdir()

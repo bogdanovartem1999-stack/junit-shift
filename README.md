@@ -8,7 +8,8 @@ Python 3.10+ · Standard library only · MIT
 
 ## Try the sample
 
-Download the repository and run these commands from its root.
+Download the [source ZIP](https://github.com/bogdanovartem1999-stack/junit-shift/archive/refs/heads/main.zip),
+extract it and run these commands from its root.
 
 ```sh
 python junit_shift.py before.xml after.xml
@@ -19,6 +20,24 @@ The checkout example has one new failure (discount), one persistent error
 (refund) and one fix (receipt). The tax test was skipped and the delivery
 test disappeared. Each output row contains the suite, class and test name.
 Failure messages and captured logs stay out of the output.
+
+## Check a pytest run for lost tests
+
+With pytest installed, save a baseline. After changing the code or CI
+configuration, run the same suite again and compare the two reports.
+
+```sh
+python -m pytest --junitxml=base.xml
+# Make your changes here.
+python -m pytest --junitxml=head.xml
+python junit_shift.py base.xml head.xml --require-complete --fail-on-new
+```
+
+Suppose two parallel jobs each ran 50 passing tests yesterday. Today
+only one job uploads a report. With stable, unique test IDs, the comparison
+prints `new: 0` and `absent: 50` and exits with code 1. The absent list
+also includes deliberately removed or renamed tests. Skipped cases are
+still present. Duplicate IDs across jobs can hide missing reports.
 
 ## Use in CI
 
@@ -31,10 +50,10 @@ run the following step in GitHub Actions with Python already available.
   run: python junit_shift.py reports/base reports/head --fail-on-new
 ```
 
-Exit codes are 0 for a completed comparison, 1 for new failures with
-`--fail-on-new`, and 2 for input errors, including a run with no cases.
-Missing or skipped tests do not trigger this gate. Check shard completeness
-separately if your pipeline requires it.
+Exit codes are 0 for a completed comparison, 1 when either enabled check
+triggers, and 2 for input errors, including a run with no cases.
+`--fail-on-new` checks new failures. Add `--require-complete` to check for
+missing IDs too. Both flags work independently with text or JSON output.
 
 ## Reading the diff
 
@@ -45,6 +64,7 @@ separately if your pipeline requires it.
 | fixed | Failed before and now passes with no failures |
 | skipped | Failed before and now has only skipped results |
 | missing | Failed before and has no result now |
+| absent | Any baseline ID with no current result, including missing failures. Only emitted with `--require-complete` |
 | mixed | Both passed and failed in the current run, also counted in new or persistent |
 
 The reader scans `*.xml` recursively and matches the immediate suite name,
@@ -59,6 +79,6 @@ Mixed outcomes can indicate retries or collisions between identical IDs.
 
 ## Contributing
 
-Run `python -m unittest -v`. For a parsing bug, include a small sanitized
+Run `python -m unittest -v`. [Report a parsing bug](https://github.com/bogdanovartem1999-stack/junit-shift/issues/new) with a small sanitized
 XML example, the reporter name and expected grouping. Please include a
 regression test with fixes. Avoid sharing full CI logs or private test data.

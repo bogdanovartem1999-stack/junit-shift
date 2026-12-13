@@ -72,11 +72,19 @@ def main():
     parser.add_argument("after", type=Path, help="current XML file or directory")
     parser.add_argument("--json", action="store_true", help="emit machine-readable groups")
     parser.add_argument("--fail-on-new", action="store_true", help="exit 1 on new failures")
+    parser.add_argument(
+        "--require-complete", action="store_true",
+        help="exit 1 if any baseline test ID is absent from the current run",
+    )
     args = parser.parse_args()
     try:
-        groups = compare(load_run(args.before), load_run(args.after))
+        before = load_run(args.before)
+        after = load_run(args.after)
+        groups = compare(before, after)
     except (ValueError, OSError) as exc:
         parser.error(str(exc))
+    if args.require_complete:
+        groups["absent"] = sorted(before.keys() - after.keys())
     if args.json:
         print(json.dumps(groups, indent=2))
     else:
@@ -84,7 +92,9 @@ def main():
             print(f"{label}: {len(cases)}")
             for case in cases:
                 print("  " + json.dumps(case))
-    return 1 if args.fail_on_new and groups["new"] else 0
+    if groups.get("absent") or (args.fail_on_new and groups["new"]):
+        return 1
+    return 0
 
 
 if __name__ == "__main__":
