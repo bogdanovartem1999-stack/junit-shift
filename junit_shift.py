@@ -16,6 +16,8 @@ def load_run(path):
     results = {}
     for file in files:
         try:
+            if file.is_dir():
+                continue
             root = ET.parse(file).getroot()
         except (ET.ParseError, LookupError, ValueError) as exc:
             raise ValueError(f"{file}: {exc}") from exc

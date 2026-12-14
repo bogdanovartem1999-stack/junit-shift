@@ -35,6 +35,14 @@ class ShiftTests(unittest.TestCase):
         self.assertEqual(restored.returncode, 0)
         self.assertIn("absent: 0", restored.stdout)
 
+    def test_xml_named_directory(self):
+        report_dir = self.folder / "report.xml"
+        report_dir.mkdir()
+        (report_dir / "results.xml").write_bytes((ROOT / "before.xml").read_bytes())
+        result = self.run_cli("before.xml", self.folder, "--require-complete")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("absent: 0", result.stdout)
+
     def test_example(self):
         result = self.run_cli("before.xml", "after.xml", "--json", "--fail-on-new")
         self.assertEqual(result.returncode, 1)
