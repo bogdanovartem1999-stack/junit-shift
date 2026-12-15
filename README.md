@@ -107,7 +107,9 @@ different tests. Repeated IDs are grouped across files, so compare each
 platform separately if their outcomes should stay independent.
 
 A direct `failure` or `error` child marks a failure, then `skipped` marks a
-skip. Other cases count as passes. Producer-specific retry tags are ignored.
+skip. A test with `status="notrun"` (such as a disabled GoogleTest case)
+also counts as skipped unless it has a failure or error. Other cases count
+as passes. Producer-specific retry tags are ignored.
 Mixed outcomes can indicate retries or collisions between identical IDs.
 
 ## Contributing

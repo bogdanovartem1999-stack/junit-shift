@@ -35,6 +35,16 @@ class ShiftTests(unittest.TestCase):
         self.assertEqual(restored.returncode, 0)
         self.assertIn("absent: 0", restored.stdout)
 
+    def test_disabled_googletest_is_not_a_fix(self):
+        base, head = self.folder / "base.xml", self.folder / "head.xml"
+        report = '<testsuite name="Math"><testcase name="DISABLED_Add" {}>{}</testcase></testsuite>'
+        base.write_text(report.format('status="run"', '<failure/>'))
+        head.write_text(report.format('status="notrun" result="suppressed"', ''))
+        diff = self.run_cli(base, head)
+        self.assertEqual(diff.returncode, 0)
+        self.assertIn("fixed: 0", diff.stdout)
+        self.assertIn("skipped: 1", diff.stdout)
+
     def test_xml_named_directory(self):
         report_dir = self.folder / "report.xml"
         report_dir.mkdir()

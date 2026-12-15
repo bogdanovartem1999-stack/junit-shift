@@ -36,7 +36,7 @@ def load_run(path):
                 markers = {tag(child) for child in case}
                 if markers & {"failure", "error"}:
                     status = "failed"
-                elif "skipped" in markers:
+                elif "skipped" in markers or case.get("status") == "notrun":
                     status = "skipped"
                 else:
                     status = "passed"
