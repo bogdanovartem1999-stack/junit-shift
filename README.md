@@ -6,6 +6,18 @@ run gets its own category, so a dropped shard cannot look like a fix.
 
 Python 3.10+ · Standard library only · MIT
 
+## Install from source
+
+From the extracted repository, with a virtual environment active, run:
+
+```sh
+python -m pip install .
+junit-shift before.xml after.xml --json
+```
+
+You can now run `junit-shift` from any directory with paths to your own
+reports. The examples below also work without installation.
+
 ## Quickstart: a green build lost a test
 
 Clone the repository or choose **Code → Download ZIP** and extract it.
