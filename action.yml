@@ -1,0 +1,37 @@
+name: JUnit Shift
+description: Compare two JUnit XML runs and fail on new failures or missing tests.
+inputs:
+  before:
+    description: Baseline XML file or directory
+    required: true
+  after:
+    description: Current XML file or directory
+    required: true
+  require-complete:
+    description: Fail if any baseline test ID is absent (true or false)
+    default: 'false'
+runs:
+  using: composite
+  steps:
+    - name: Compare JUnit reports
+      shell: python
+      env:
+        BASE_REPORT: ${{ inputs.before }}
+        HEAD_REPORT: ${{ inputs.after }}
+        CHECK_COMPLETE: ${{ inputs.require-complete }}
+      run: |
+        import os
+        from pathlib import Path
+        import subprocess
+        import sys
+
+        before = os.environ["BASE_REPORT"]
+        after = os.environ["HEAD_REPORT"]
+        strict = os.environ["CHECK_COMPLETE"].lower()
+        if not before.strip() or not after.strip() or strict not in ("true", "false"):
+            sys.exit("Provide both report paths and set require-complete to true or false.")
+        script = Path(os.environ["GITHUB_ACTION_PATH"]) / "junit_shift.py"
+        args = [sys.executable, "-I", script, "--fail-on-new"]
+        if strict == "true":
+            args.append("--require-complete")
+        sys.exit(subprocess.call([*args, "--", before, after]))

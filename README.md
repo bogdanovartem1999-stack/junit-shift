@@ -88,6 +88,26 @@ triggers, and 2 for input errors, including a run with no cases.
 `--fail-on-new` checks new failures. Add `--require-complete` to check for
 missing IDs too. Both flags work independently with text or JSON output.
 
+## GitHub Action
+
+After downloading both trusted reports, run this step with Python 3.10+
+available as `python`. Replace `COMMIT_SHA` with the full commit hash of
+the action version you reviewed.
+
+```yaml
+- name: Check for regressions and missing tests
+  uses: bogdanovartem1999-stack/junit-shift@COMMIT_SHA
+  with:
+    before: reports/base
+    after: reports/head
+    require-complete: 'true'
+```
+
+New failures always fail the step. With the optional completeness check
+enabled, dropping the passing `refund` test in the quickstart also fails
+the step (`new: 0`, `absent: 1`). Remove the last line to allow missing IDs.
+The action runs the bundled script without a pip install.
+
 ## Reading the diff
 
 | JSON key | Meaning |
