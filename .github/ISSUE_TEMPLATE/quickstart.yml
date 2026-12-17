@@ -1,0 +1,26 @@
+name: Quickstart feedback
+description: Share your two-minute sample test result or tell us where you got stuck.
+title: "[Quickstart] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for trying the [sample exercise](https://github.com/bogdanovartem1999-stack/junit-shift#quickstart-a-green-build-lost-a-test).
+        This issue is public. Leave out logs, screenshots, file paths and private data.
+  - type: textarea
+    id: observation
+    attributes:
+      label: What did you notice?
+      description: Which test disappeared and what changed on the second run? If you got stuck, just tell us the first unclear step.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Operating system and Python version (optional)
+      placeholder: Windows 11, Python 3.12
+  - type: input
+    id: source
+    attributes:
+      label: Where did you find this exercise? (optional)
+      placeholder: ASTQB, GitHub or another site
