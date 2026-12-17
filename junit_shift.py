@@ -10,11 +10,19 @@ def tag(node):
 
 
 def load_run(path):
-    files = sorted(path.rglob("*.xml")) if path.is_dir() else [path]
+    """Return the original mapping of test IDs to their observed outcomes."""
+    return _read_run(path)[0]
+
+
+def _read_run(path):
+    directory = path.is_dir()
+    files = sorted(path.rglob("*.xml")) if directory else [path]
     if not files:
         raise ValueError(f"{path}: no XML reports")
     results = {}
+    populated_shards = set()
     for file in files:
+        has_cases = False
         try:
             if file.is_dir():
                 continue
@@ -41,9 +49,13 @@ def load_run(path):
                 else:
                     status = "passed"
                 results.setdefault(key, set()).add(status)
+                has_cases = True
+        # A shard may contain only IDs already seen in another file.
+        if directory and has_cases:
+            populated_shards.add(file.relative_to(path).as_posix())
     if not results:
         raise ValueError(f"{path}: no test cases")
-    return results
+    return results, populated_shards
 
 
 def compare(before, after):
@@ -78,15 +90,33 @@ def main():
         "--require-complete", action="store_true",
         help="exit 1 if any baseline test ID is absent from the current run",
     )
+    parser.add_argument(
+        "--require-shards", action="store_true",
+        help="exit 1 if a non-empty baseline XML shard disappears or becomes empty "
+             "(two directories with stable relative paths required)",
+    )
+    parser.add_argument(
+        "--no-new-skips", action="store_true",
+        help="exit 1 when a previously passing or failing test ID now has only skips",
+    )
     args = parser.parse_args()
+    if args.require_shards and not (args.before.is_dir() and args.after.is_dir()):
+        parser.error("--require-shards requires two report directories")
     try:
-        before = load_run(args.before)
-        after = load_run(args.after)
+        before, before_shards = _read_run(args.before)
+        after, after_shards = _read_run(args.after)
         groups = compare(before, after)
     except (ValueError, OSError) as exc:
         parser.error(str(exc))
     if args.require_complete:
         groups["absent"] = sorted(before.keys() - after.keys())
+    if args.require_shards:
+        groups["absent_shards"] = sorted(before_shards - after_shards)
+    if args.no_new_skips:
+        groups["newly_skipped"] = sorted(
+            key for key, outcomes in after.items()
+            if outcomes == {"skipped"} and before.get(key, set()) & {"passed", "failed"}
+        )
     if args.json:
         print(json.dumps(groups, indent=2))
     else:
@@ -94,7 +124,8 @@ def main():
             print(f"{label}: {len(cases)}")
             for case in cases:
                 print("  " + json.dumps(case))
-    if groups.get("absent") or (args.fail_on_new and groups["new"]):
+    if (groups.get("absent") or groups.get("absent_shards") or groups.get("newly_skipped")
+            or (args.fail_on_new and groups["new"])):
         return 1
     return 0
 

@@ -1,0 +1,4 @@
+<testsuite name="checkout">
+  <testcase classname="Card" name="refund"><skipped message="Fixtures unavailable"/></testcase>
+  <testcase classname="Card" name="receipt"><skipped/></testcase>
+</testsuite>

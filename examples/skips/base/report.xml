@@ -1,0 +1,4 @@
+<testsuite name="checkout">
+  <testcase classname="Card" name="refund"/>
+  <testcase classname="Card" name="receipt"><skipped/></testcase>
+</testsuite>
