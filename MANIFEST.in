@@ -1,0 +1,2 @@
+include before.xml after.xml test_junit_shift.py
+recursive-include examples *.xml

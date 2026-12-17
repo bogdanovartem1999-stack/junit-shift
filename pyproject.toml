@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=77.0.3"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "junit-shift"
+version = "0.1.0"
+description = "Compare JUnit XML runs and detect new failures and missing tests in CI."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+keywords = ["junit", "xml", "pytest", "ci"]
+
+[project.urls]
+Repository = "https://github.com/bogdanovartem1999-stack/junit-shift"
+Issues = "https://github.com/bogdanovartem1999-stack/junit-shift/issues"
+
+[project.scripts]
+junit-shift = "junit_shift:main"
+
+[tool.setuptools]
+py-modules = ["junit_shift"]
